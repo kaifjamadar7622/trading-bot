@@ -1,1 +1,17 @@
 requests>=2.32.0
+# ── Binance Futures Testnet Trading Bot — Dependencies ─────────────────────
+# Install: pip install -r requirements.txt
+
+# Core HTTP + crypto
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# CLI helpers (kept for existing cli.py / interactive_cli.py)
+click>=8.1.0
+
+# ── Streamlit UI (app.py) ───────────────────────────────────────────────────
+streamlit>=1.35.0
+
+# ── Dev / testing (optional) ────────────────────────────────────────────────
+pytest>=8.0.0
+pytest-mock>=3.12.0
