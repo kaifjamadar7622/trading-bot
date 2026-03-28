@@ -1,0 +1,3 @@
+2026-03-28 10:07:42 | INFO | bot.client | request method=POST path=/fapi/v1/order params={'symbol': 'BTCUSDT', 'side': 'SELL', 'type': 'LIMIT', 'quantity': '0.001', 'newOrderRespType': 'RESULT', 'price': '120000', 'timeInForce': 'GTC', 'timestamp': 1774682862000, 'recvWindow': 5000, 'signature': '***'}
+2026-03-28 10:07:42 | INFO | bot.client | response status=200 path=/fapi/v1/order payload={'orderId': 95214793, 'symbol': 'BTCUSDT', 'status': 'NEW', 'executedQty': '0.000', 'price': '120000', 'avgPrice': '0.00000'}
+2026-03-28 10:07:42 | INFO | cli | success message=Order placed on Binance Futures Testnet
