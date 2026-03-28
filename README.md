@@ -52,6 +52,14 @@ $env:BINANCE_API_KEY="your_testnet_api_key"
 $env:BINANCE_API_SECRET="your_testnet_api_secret"
 ```
 
+Or create a local env file from the template:
+
+```bash
+copy .env.example .env
+```
+
+Then set values in `.env` and export them in your shell before running.
+
 ## Usage
 
 ### Interactive Menu Mode (Recommended)
