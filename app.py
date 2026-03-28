@@ -19,10 +19,16 @@ from __future__ import annotations
 import os
 import traceback
 from collections import deque
+from math import ceil
 from pathlib import Path
 from typing import Optional
 
+import requests
 import streamlit as st
+from dotenv import load_dotenv
+
+# Load local env values for Streamlit runs where shell vars are not exported.
+load_dotenv(dotenv_path=Path(".env"), override=False)
 
 # ── Page config (must precede every other st.* call) ──────────────────────────
 st.set_page_config(
@@ -54,6 +60,7 @@ POPULAR_SYMBOLS: list[str] = [
     "BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT",
     "XRPUSDT", "ADAUSDT", "DOGEUSDT", "AVAXUSDT",
 ]
+MIN_NOTIONAL_USDT: float = 100.0
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -235,6 +242,23 @@ def validate_inputs(
     return errors
 
 
+def get_mark_price(symbol: str) -> Optional[float]:
+    """Fetch mark price from Binance Futures public endpoint for notional checks."""
+    base_url = os.environ.get("BINANCE_BASE_URL", "https://testnet.binancefuture.com").strip()
+    try:
+        response = requests.get(
+            f"{base_url}/fapi/v1/premiumIndex",
+            params={"symbol": symbol},
+            timeout=8,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        mark_price = float(payload.get("markPrice", 0))
+        return mark_price if mark_price > 0 else None
+    except Exception:
+        return None
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # ORDER PLACEMENT (delegates to bot package)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -278,6 +302,29 @@ def place_order(
             "BINANCE_API_KEY and/or BINANCE_API_SECRET are not set.\n"
             "Export them in your shell before running `streamlit run app.py`."
         )
+
+    # Prevent Binance -4164 by validating notional before placing the order.
+    if order_type in ("LIMIT", "STOP_LIMIT"):
+        notional = qty * price
+        if notional < MIN_NOTIONAL_USDT:
+            min_qty = MIN_NOTIONAL_USDT / price if price > 0 else 0
+            return None, (
+                f"Notional too small for {order_type}: {notional:.2f} USDT. "
+                f"Binance requires at least {MIN_NOTIONAL_USDT:.0f} USDT. "
+                f"Increase quantity to about {min_qty:.6f} or more."
+            )
+    elif order_type == "MARKET":
+        mark_price = get_mark_price(symbol)
+        if mark_price is not None:
+            notional = qty * mark_price
+            if notional < MIN_NOTIONAL_USDT:
+                min_qty = MIN_NOTIONAL_USDT / mark_price
+                suggested_qty = ceil(min_qty * 1_000_000) / 1_000_000
+                return None, (
+                    f"Notional too small for MARKET order: approx {notional:.2f} USDT "
+                    f"at mark price {mark_price:.2f}. Binance requires at least "
+                    f"{MIN_NOTIONAL_USDT:.0f} USDT. Try quantity >= {suggested_qty:.6f}."
+                )
 
     try:
         client = BinanceFuturesTestnetClient(api_key=api_key, api_secret=api_secret)
