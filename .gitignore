@@ -24,6 +24,10 @@ Thumbs.db
 # Logs
 logs/trading_bot.log
 logs/trading_bot.log.*
+logs/trading_bot_before_run.log
+
+# Local helper scripts
+run_assignment_orders.ps1
 
 # Build artifacts
 dist/
